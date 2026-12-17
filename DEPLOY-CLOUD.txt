@@ -1,0 +1,24 @@
+DEPLOY ON THE INTERNET (Railway.com)
+====================================
+Cost: Railway "Hobby" plan, about US$5 per month (usage-based; this app is small).
+Railway gives you a secure https:// address automatically.
+
+1. Create a free GitHub account (github.com) and a Railway account (railway.com, "Login with GitHub").
+2. On GitHub create a PRIVATE repository, e.g. "invoice-tracker", and upload all files of
+   this folder into it (Add file > Upload files). Do NOT upload any "data" folder.
+3. In Railway: New Project > Deploy from GitHub repo > choose "invoice-tracker".
+   Railway finds the Dockerfile and builds it.
+4. In the service:  Settings > Volumes (or right-click > Attach volume) > mount path:  /data
+   (this keeps the database when the app restarts; without it data is lost on every deploy).
+5. Variables tab > add:   ADMIN_PASSWORD = <a strong temporary password you choose>
+6. Settings > Networking > "Generate Domain". Open the https://....up.railway.app address,
+   log in as  admin  with that password, and set a new password when asked.
+7. Users tab: create a login for each Level 1 / Level 2 person and send them the address.
+
+BACKUPS
+- The app copies the database every day to /data/backups (30 days).
+- Railway also offers volume backups (Volume > Backups) - turn on daily backups there.
+- Any user can also download an Excel copy from Settings (Admin).
+
+UPDATES
+- Upload the new files to the GitHub repository; Railway redeploys automatically.

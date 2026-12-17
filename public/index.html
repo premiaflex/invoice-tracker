@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice Payment Tracker</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1d2330;--mut:#6b7385;--line:#e3e6ec;--acc:#1f5fbf;--acc2:#e8f0fc;--ok:#1d7a46;--okb:#e5f5ec;--warn:#9a6200;--warnb:#fff3dc;--bad:#b3261e;--badb:#fde8e6;--pur:#6a3fb5;--purb:#efe8fb}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#14213d;color:#fff;padding:10px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0;font-weight:600}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;border:0;color:#c9d3e6;padding:7px 12px;border-radius:6px;cursor:pointer;font-size:14px}
+nav button.on,nav button:hover{background:#2b3a5e;color:#fff}
+.hdr-r{margin-left:auto;font-size:12px;color:#c9d3e6}
+main{padding:18px 20px;max-width:1500px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;cursor:default}
+.kpi.click{cursor:pointer}.kpi.click:hover{border-color:var(--acc)}
+.kpi .l{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.kpi .v{font-size:22px;font-weight:650;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--mut)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+input,select,textarea{font:inherit;padding:6px 8px;border:1px solid #cdd2dc;border-radius:6px;background:#fff}
+input[type=number]{width:110px}
+button.b{font:inherit;padding:7px 14px;border-radius:6px;border:1px solid #cdd2dc;background:#fff;cursor:pointer}
+button.b:hover{border-color:var(--acc)}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button.p:hover{background:#174c9b}
+button.d{color:var(--bad)}
+button.sm{padding:3px 9px;font-size:13px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:12px;color:var(--mut);font-weight:600;background:#fafbfc;position:sticky;top:0;cursor:pointer;user-select:none}
+td.n,th.n{text-align:right}
+tr.cl{cursor:pointer}tr.cl:hover td{background:#f3f7fe}
+tfoot td{font-weight:650;background:#fafbfc}
+.tw{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:8px}
+.wrap{white-space:normal;min-width:180px}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600}
+.t-Unpaid{background:var(--badb);color:var(--bad)}
+.t-Partial{background:var(--warnb);color:var(--warn)}
+.t-Ded{background:var(--purb);color:var(--pur)}
+.t-Closed{background:var(--okb);color:var(--ok)}
+.t-Credit{background:#eef0f3;color:#4a5263}
+.mut{color:var(--mut)}.small{font-size:12px}
+.bad{color:var(--bad)}.ok{color:var(--ok)}
+.drop{border:2px dashed #b9c3d6;border-radius:10px;padding:26px;text-align:center;background:#fafcff;cursor:pointer}
+.drop.over{border-color:var(--acc);background:var(--acc2)}
+.log{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:#f7f8fa;border-radius:6px;padding:8px;max-height:220px;overflow:auto;white-space:pre-wrap}
+.modal-bg{position:fixed;inset:0;background:rgba(20,30,50,.45);display:none;align-items:flex-start;justify-content:center;z-index:20;overflow:auto;padding:40px 10px}
+.modal{background:#fff;border-radius:12px;max-width:980px;width:100%;padding:20px;position:relative}
+.modal .x{position:absolute;right:14px;top:10px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--mut)}
+.kv{display:grid;grid-template-columns:150px 1fr 150px 1fr;gap:4px 12px;font-size:13px;margin-bottom:12px}
+.kv div:nth-child(odd){color:var(--mut)}
+.bar{height:10px;border-radius:5px;background:#e9edf3;overflow:hidden;display:flex}
+.bar span{display:block;height:100%}
+.toast{position:fixed;bottom:20px;right:20px;background:#14213d;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:30;max-width:420px}
+.hint{background:#fffbea;border:1px solid #f1e2a6;border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.pager{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px}
+label.ck{display:inline-flex;gap:6px;align-items:center}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 12px}
+legend{font-size:13px;font-weight:600;padding:0 4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Invoice Payment Tracker</h1>
+  <nav id="nav"></nav>
+  <div class="hdr-r" id="hdrInfo"></div>
+</header>
+<main id="main"></main>
+<div class="modal-bg" id="mbg"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="/xlsx.full.min.js"></script>
+<script>
+'use strict';
+/* ============ Storage (IndexedDB) ============ */
+const DB_NAME='invoiceTracker', STORE='kv';
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function kvGet(k){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction(STORE).objectStore(STORE).get(k);t.onsuccess=()=>res(t.result);t.onerror=()=>rej(t.error);});}
+async function kvSet(k,v){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
+
+const DEFAULT_SETTINGS={aitPct:0,vdsPct:0,creditDays:30,tolerance:1,creditNoteSourceIsCredit:true,autoFifo:true,company:''};
+let S={invoices:{},receipts:{},allocs:{},ded:{},cust:{},settings:{...DEFAULT_SETTINGS},imports:[],fileSeen:{}};
+let C=null; // computed
+let ME=null;
+async function api(method,url,body){const r=await fetch(url,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});
+  let j={};try{j=await r.json();}catch(_){}
+  if(r.status===401&&url!=='/api/login'){showLogin();throw new Error(j.error||'Please log in');}
+  if(j.mustChange){showPwChange(true);throw new Error(j.error);}
+  if(!r.ok)throw new Error(j.error||('Error '+r.status));return j;}
+async function load(){const d=await api('GET','/api/data');ME=d.user;const local=(await kvGet('local'))||{};
+  S={invoices:d.invoices,receipts:d.receipts,allocs:d.allocs,ded:d.ded,cust:d.cust,settings:Object.assign({...DEFAULT_SETTINGS},d.settings||{},local.settings||{}),imports:d.imports,fileSeen:local.fileSeen||{}};}
+async function reload(){await load();recompute();}
+// only browser-local things (folder sync state) are saved locally
+function save(){const st=S.settings;kvSet('local',{fileSeen:S.fileSeen,settings:{folderName:st.folderName,lastSync:st.lastSync,autoSync:st.autoSync}}).catch(()=>{});}
+const canEdit=inv=>!!ME&&!!inv&&(ME.role==='admin'||(ME.role==='level1'&&inv.level1===ME.level)||(ME.role==='level2'&&inv.level2===ME.level));
+const isAdm=()=>ME&&ME.role==='admin';
+
+/* ============ Helpers ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2=x=>Math.round((+x||0)*100)/100;
+const fmt=x=>{x=+x||0;return x.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});};
+const fmt0=x=>(Math.round(+x||0)).toLocaleString('en-IN');
+const num=v=>{if(typeof v==='number')return v;if(v==null||v==='')return 0;const n=parseFloat(String(v).replace(/,/g,''));return isNaN(n)?0:n;};
+const today=()=>new Date().toISOString().slice(0,10);
+const dDiff=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const addDays=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+const fdate=iso=>{if(!iso)return '';const [y,m,d]=iso.split('-');return d+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]+'-'+y;};
+function toast(m,ms=3500){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms);}
+const pad=n=>String(n).padStart(2,'0');
+
+/* date parsing: order decided per file ('dmy' or 'mdy') */
+function detectOrder(strs,fallback){let dmy=0,mdy=0;for(const s of strs){const m=String(s).trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);if(!m)continue;if(+m[1]>12)dmy++;if(+m[2]>12)mdy++;}if(dmy&&!mdy)return 'dmy';if(mdy&&!dmy)return 'mdy';return fallback;}
+function parseDate(v,order){
+  if(v==null||v==='')return '';
+  if(typeof v==='number'){const p=XLSX.SSF.parse_date_code(v);return p?p.y+'-'+pad(p.m)+'-'+pad(p.d):'';}
+  if(v instanceof Date)return v.getFullYear()+'-'+pad(v.getMonth()+1)+'-'+pad(v.getDate());
+  const s=String(v).trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);
+  m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);if(!m)return '';
+  let a=+m[1],b=+m[2],y=+m[3];if(y<100)y+=2000;
+  let d,mo;if(order==='mdy'){mo=a;d=b;}else{d=a;mo=b;}
+  if(mo>12){[d,mo]=[mo,d];}
+  return y+'-'+pad(mo)+'-'+pad(d);
+}
+
+/* ============ Excel import ============ */
+function sheetRows(wb){const ws=wb.Sheets[wb.SheetNames[0]];return XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});}
+function norm(s){return String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+function detectType(rows){const top=rows.slice(0,12).map(r=>r.map(norm).join('|')).join('|');
+  if(top.includes('invoicewisesales')||(top.includes('invoiceno')&&top.includes('netsales')))return 'sales';
+  if(top.includes('collection')||(top.includes('receiptno')&&top.includes('amount')))return 'collection';return null;}
+function findHeader(rows,key){for(let i=0;i<Math.min(rows.length,40);i++){if(rows[i].some(c=>norm(c)===key))return i;}return -1;}
+function colIdx(hdr,names,fb){for(const n of names){const i=hdr.findIndex(c=>norm(c)===norm(n));if(i>=0)return i;}return fb;}
+
+function parseSales(rows){
+  const h=findHeader(rows,'invoiceno');if(h<0)throw new Error('Header "Invoice No" not found');
+  const H=rows[h],sub=rows[h+1]||[];
+  const c={no:colIdx(H,['Invoice No'],0),date:colIdx(H,['Invoice Date'],1),src:colIdx(H,['Invoice Source'],2),ch:colIdx(H,['Challan No'],3),vch:colIdx(H,['Vat Challan No'],4),
+    sb:colIdx(H,['Sub Business'],6),l2:colIdx(H,['Level2 Name','Level2'],7),l1:colIdx(H,['Level1 Name','Level1'],8),cid:colIdx(H,['Customer Id','Customer ID'],9),cn:colIdx(H,['Customer Name','CustomerName'],10),
+    pc:colIdx(H,['Product Code'],11),pn:colIdx(H,['Product Name'],12),sp:colIdx(H,['Specification'],13),up:colIdx(H,['Unit Price'],17),tp:colIdx(H,['TP Sales'],18),vat:colIdx(H,['Total Vat','VAT'],19),net:colIdx(H,['Net Sales'],20),
+    kg:colIdx(sub,['KG'],14),pcs:colIdx(sub,['PCS'],15),roll:colIdx(sub,['Roll'],16)};
+  const re=/^[A-Za-z]{0,4}\d{5,}$/;
+  const data=rows.filter(r=>re.test(String(r[c.no]).trim()));
+  const order=detectOrder(data.map(r=>r[c.date]),'mdy');
+  const out=[];let last=null;
+  for(let i=h+1;i<rows.length;i++){const r=rows[i];const no=String(r[c.no]).trim();
+    if(re.test(no)){
+      const inv={no,date:parseDate(r[c.date],order),src:String(r[c.src]).trim(),challan:String(r[c.ch]).trim(),vatChallan:String(r[c.vch]).trim(),subBiz:String(r[c.sb]).trim(),
+        level2:String(r[c.l2]).trim(),level1:String(r[c.l1]).trim(),custId:String(r[c.cid]).trim(),custName:String(r[c.cn]).replace(/\s+/g,' ').trim(),
+        products:[{code:String(r[c.pc]).trim(),name:String(r[c.pn]).trim(),spec:String(r[c.sp]).trim(),kg:num(r[c.kg]),pcs:num(r[c.pcs]),roll:num(r[c.roll]),price:num(r[c.up]),tp:num(r[c.tp]),vat:num(r[c.vat]),net:num(r[c.net])}],
+        tp:num(r[c.tp]),vat:num(r[c.vat]),net:num(r[c.net])};
+      // same invoice appearing on several product lines in one file: merge
+      const prev=out.find(x=>x.no===no);
+      if(prev){prev.products.push(inv.products[0]);prev.tp+=inv.tp;prev.vat+=inv.vat;prev.net+=inv.net;last=prev;}
+      else{out.push(inv);last=inv;}
+    } else if(last && !String(r[c.no]).trim() && r[c.pn] && !r[c.tp] && !r[c.net]){ last.products[last.products.length-1].name+=' '+String(r[c.pn]).trim(); }
+    else if(last && !String(r[c.no]).trim() && r[c.cn] && !r[c.tp] && !r[c.net] && !r[c.pn]){ last.custName=(last.custName+' '+String(r[c.cn]).trim()).replace(/\s+/g,' '); }
+  }
+  return out;
+}
+
+function parseCollection(rows){
+  const h=findHeader(rows,'receiptno');if(h<0)throw new Error('Header "ReceiptNo." not found');
+  const H=rows[h];const subI=h+1;const sub=rows[subI]||[];
+  const c={cid:colIdx(H,['Customer ID','Customer Id'],1),cn:colIdx(H,['CustomerName','Customer Name'],2),l1:colIdx(H,['Level1'],3),l2:colIdx(H,['Level2'],4),date:colIdx(H,['Date'],5),
+    amt:colIdx(H,['Amount'],7),mode:colIdx(H,['Mode'],8),sb:colIdx(H,['Sub Business'],10),rno:colIdx(H,['ReceiptNo.','Receipt No','ReceiptNo'],11)};
+  const nums=[];sub.forEach((v,i)=>{if(norm(v)==='number')nums.push(i);});
+  const chq=nums[0]??13, dep=nums[1]??17;
+  const isRec=r=>String(r[c.rno]).trim()!==''&&String(r[c.cid]).trim()!==''&&num(r[c.amt])!==0;
+  const data=rows.filter(isRec);
+  const order=detectOrder(data.map(r=>r[c.date]).concat(data.map(r=>r[chq+1])),'dmy');
+  const out=[];let last=null;
+  for(let i=h+1;i<rows.length;i++){const r=rows[i];
+    if(isRec(r)){
+      const rec={no:String(r[c.rno]).trim(),custId:String(r[c.cid]).trim(),custName:String(r[c.cn]).replace(/\s+/g,' ').trim(),level1:String(r[c.l1]).trim(),level2:String(r[c.l2]).trim(),
+        date:parseDate(r[c.date],order),amount:num(r[c.amt]),mode:String(r[c.mode]).trim(),subBiz:String(r[c.sb]).trim(),
+        chqNo:String(r[chq]??'').trim(),chqDate:parseDate(r[chq+1],order),chqBank:String(r[chq+2]??'').trim(),chqBranch:String(r[chq+3]??'').trim(),
+        depAcc:String(r[dep]??'').trim(),depBank:String(r[dep+1]??'').trim(),depBranch:String(r[dep+2]??'').trim()};
+      out.push(rec);last=rec;
+    } else if(last && String(r[c.rno]).trim()==='' && String(r[c.amt]).trim()===''){
+      // wrapped text continuation lines
+      if(String(r[c.cn]).trim())last.custName=(last.custName+' '+String(r[c.cn]).trim()).replace(/\s+/g,' ');
+      if(String(r[chq+2]??'').trim())last.chqBank+=' '+String(r[chq+2]).trim();
+      if(String(r[chq+3]??'').trim())last.chqBranch+=' '+String(r[chq+3]).trim();
+      if(String(r[dep+1]??'').trim())last.depBank+=' '+String(r[dep+1]).trim();
+    } else if(String(r[c.l2]).includes('Received')||String(r[c.l1]).includes('Received')){last=null;}
+  }
+  return out;
+}
+
+const keyFields={invoices:['date','src','custId','custName','tp','vat','net'],receipts:['date','custId','amount','mode']};
+function upsert(kind,list){let added=0,updated=0,same=0;const store=S[kind];
+  for(const x of list){const o=store[x.no];if(!o){store[x.no]=x;added++;}
+    else{const changed=keyFields[kind].some(f=>String(o[f])!==String(x[f]));store[x.no]=Object.assign(o,x);changed?updated++:same++;}}
+  return {added,updated,same};}
+
+async function importFile(file,origin){
+  const buf=await file.arrayBuffer();
+  const wb=XLSX.read(buf,{type:'array',cellDates:false});
+  const rows=sheetRows(wb);const type=detectType(rows);
+  if(!type)throw new Error('Not recognised as Sales Detail or Cash Collection report');
+  const l=type==='sales'?parseSales(rows):parseCollection(rows);
+  const res=await api('POST','/api/import',{kind:type,file:file.name,rows:l});
+  return {at:new Date().toISOString(),file:file.name,type,origin,...res};
+}
+async function importFiles(files,origin='upload'){
+  const log=[];for(const f of files){if(!/\.(xls|xlsx|xlsm|csv)$/i.test(f.name))continue;
+    try{const e=await importFile(f,origin);log.push(`✔ ${f.name}: ${e.type==='sales'?'Sales':'Collection'} – ${e.rows} rows, ${e.added} new, ${e.updated} changed, ${e.same} unchanged`);}
+    catch(err){log.push(`✖ ${f.name}: ${err.message}`);}}
+  save();await reload();return log;
+}
+
+/* ============ Folder sync (File System Access API) ============ */
+const fsSupported='showDirectoryPicker' in window;
+async function pickFolder(){const h=await window.showDirectoryPicker({mode:'read'});await kvSet('dirHandle',h);S.settings.folderName=h.name;save();return h;}
+async function syncFolder(interactive=true){
+  let h=await kvGet('dirHandle');if(!h){if(!interactive)return null;h=await pickFolder();}
+  let p=await h.queryPermission({mode:'read'});
+  if(p!=='granted'){if(!interactive)return null;p=await h.requestPermission({mode:'read'});if(p!=='granted')throw new Error('Permission to read the folder was not granted');}
+  const files=[];
+  for await(const [name,entry] of h.entries()){if(entry.kind!=='file'||!/\.(xls|xlsx)$/i.test(name)||name.startsWith('~$'))continue;
+    const f=await entry.getFile();const sig=f.size+':'+f.lastModified;if(S.fileSeen[name]===sig)continue;files.push(f);S.fileSeen[name]=sig;}
+  if(!files.length){S.settings.lastSync=new Date().toISOString();save();return ['No new or changed files in folder "'+h.name+'".'];}
+  files.sort((a,b)=>a.lastModified-b.lastModified);
+  const log=await importFiles(files,'folder');S.settings.lastSync=new Date().toISOString();save();return log;
+}
+
+/* ============ Core computation ============ */
+function custSet(id){const c=S.cust[id]||{};const st=S.settings;
+  return {aitPct:c.aitPct!==undefined&&c.aitPct!==''?+c.aitPct:+st.aitPct,vdsPct:c.vdsPct!==undefined&&c.vdsPct!==''?+c.vdsPct:+st.vdsPct,creditDays:c.creditDays!==undefined&&c.creditDays!==''?+c.creditDays:+st.creditDays};}
+function isCreditInv(inv){return inv.net<0||(S.settings.creditNoteSourceIsCredit&&/credit\s*note/i.test(inv.src));}
+
+function recompute(){
+  const st=S.settings,tol=+st.tolerance||0,td=today();
+  const inv={},cust={};
+  const getCust=(id,name,l1,l2)=>cust[id]||(cust[id]={id,name,level1:l1,level2:l2,invoices:[],receipts:[],credits:[],net:0,received:0,creditTotal:0,cashDue:0,cashBal:0,dedPending:0,dedRecv:0,unapplied:0,overdue:0,maxOver:0});
+  for(const i of Object.values(S.invoices)){
+    const cs=custSet(i.custId);const d=S.ded[i.no]||{};const credit=isCreditInv(i);
+    const net=credit?-Math.abs(i.net):i.net;
+    const expAit=credit?0:r2(i.tp*cs.aitPct/100),expVds=credit?0:r2(i.vat*cs.vdsPct/100);
+    const ait=d.aitAmt!==undefined&&d.aitAmt!==''?+d.aitAmt:expAit, vds=d.vdsAmt!==undefined&&d.vdsAmt!==''?+d.vdsAmt:expVds;
+    const due=addDays(i.date||td,cs.creditDays);
+    const o={...i,credit,netS:net,ait,vds,expAit,expVds,aitRecv:!!d.aitRecv,vdsRecv:!!d.vdsRecv,writeOff:+d.writeOff||0,cashDue:credit?0:r2(net-ait-vds-(+d.writeOff||0)),alloc:0,allocs:[],due,note:d.note||''};
+    inv[i.no]=o;const c=getCust(i.custId,i.custName,i.level1,i.level2);if(!c.name||c.name.length<i.custName.length)c.name=i.custName;
+    if(credit)c.credits.push(o);else c.invoices.push(o);
+  }
+  const rec={};
+  for(const r of Object.values(S.receipts)){const o={...r,alloc:0,allocs:[],manual:!!(S.allocs[r.no]&&S.allocs[r.no].length)};rec[r.no]=o;
+    const c=getCust(r.custId,r.custName,r.level1,r.level2);if(!c.name)c.name=r.custName;c.receipts.push(o);}
+  const sortD=(a,b)=>(a.date||'').localeCompare(b.date||'')||a.no.localeCompare(b.no);
+  for(const c of Object.values(cust)){
+    c.invoices.sort(sortD);c.receipts.sort(sortD);c.credits.sort(sortD);
+    const rem=i=>r2(i.cashDue-i.alloc);
+    const apply=(src,i,amt,type)=>{amt=r2(amt);if(amt<=0)return;i.alloc=r2(i.alloc+amt);src.alloc=r2(src.alloc+amt);i.allocs.push({from:src.no,type,amt,date:src.date});src.allocs.push({inv:i.no,amt,type:type});};
+    // 1. manual allocations
+    for(const r of c.receipts){const m=S.allocs[r.no];if(!m)continue;for(const a of m){const i=inv[a.inv];if(!i||i.credit)continue;const amt=Math.min(+a.amt||0,r2(r.amount-r.alloc),Math.max(0,rem(i)));apply(r,i,amt,'manual');}}
+    // 2. FIFO with credit notes then receipts
+    if(st.autoFifo){
+      const pool=[...c.credits.map(x=>({src:x,amt:Math.abs(x.netS)-x.alloc,type:'credit'})),...c.receipts.filter(r=>!r.manual).map(x=>({src:x,amt:r2(x.amount-x.alloc),type:'fifo'}))];
+      let k=0;
+      for(const i of c.invoices){while(rem(i)>tol&&k<pool.length){const p=pool[k];if(p.amt<=tol){k++;continue;}const a=Math.min(p.amt,rem(i));apply(p.src,i,a,p.type);p.amt=r2(p.amt-a);if(p.amt<=tol)k++;}}
+    }
+    // invoice status
+    for(const i of c.invoices){
+      i.bal=r2(i.cashDue-i.alloc);if(Math.abs(i.bal)<=tol)i.bal=0;
+      i.dedPend=r2((i.aitRecv?0:i.ait)+(i.vdsRecv?0:i.vds));
+      i.days=i.date?dDiff(i.date,td):0;i.overdue=i.bal>0?Math.max(0,dDiff(i.due,td)):0;
+      i.status=i.bal>0?(i.alloc>tol?'Partial':'Unpaid'):(i.dedPend>tol?'Ded. Pending':'Closed');
+      c.net+=i.netS;c.cashDue+=i.cashDue;c.cashBal+=Math.max(0,i.bal);c.dedPending+=i.dedPend;c.dedRecv+=(i.aitRecv?i.ait:0)+(i.vdsRecv?i.vds:0);
+      if(i.bal>0){c.overdue+=i.overdue>0?i.bal:0;c.maxOver=Math.max(c.maxOver,i.overdue);}
+    }
+    for(const x of c.credits){x.bal=0;x.status='Credit';x.days=0;x.overdue=0;x.dedPend=0;c.creditTotal+=Math.abs(x.netS);x.unused=r2(Math.abs(x.netS)-x.alloc);c.unapplied+=x.unused>tol?x.unused:0;}
+    for(const r of c.receipts){r.unapplied=r2(r.amount-r.alloc);c.received+=r.amount;if(r.unapplied>tol)c.unapplied+=r.unapplied;}
+    c.balance=r2(c.net-c.received-c.dedRecv-c.invoices.reduce((s,i)=>s+i.writeOff,0)); // ledger balance (Dr+)
+  }
+  C={inv,rec,cust,at:td};
+  renderHeader();route();
+}
+
+/* ============ UI scaffolding ============ */
+const ALLTABS=[['dash','Dashboard'],['pending','Pending Bills'],['ded','Pending AIT / VDS'],['inv','Invoices'],['rec','Receipts'],['cust','Customers'],['import','Import'],['users','Users',1],['audit','Activity log',1],['settings','Settings',1]];
+let TABS=ALLTABS;
+let tab='dash';const UI={};
+function renderNav(){TABS=ALLTABS.filter(t=>!t[2]||isAdm());$('#nav').innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${l}</button>`).join('');}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;location.hash=tab;renderNav();route();});
+function renderHeader(){if(!ME)return;const n=Object.keys(S.invoices).length,m=Object.keys(S.receipts).length;
+  const role={admin:'Admin',level1:'Level 1',level2:'Level 2',viewer:'Viewer'}[ME.role]||ME.role;
+  $('#hdrInfo').innerHTML=`${n} invoices · ${m} receipts · <b>${esc(ME.name||ME.username)}</b> (${role}${ME.level?' '+esc(ME.level):''}) <a href="#" id="chpw" style="color:#c9d3e6">Change password</a> · <a href="#" id="lo" style="color:#c9d3e6">Log out</a>`;
+  $('#chpw').onclick=e=>{e.preventDefault();showPwChange(false);};$('#lo').onclick=async e=>{e.preventDefault();await api('POST','/api/logout');location.reload();};}
+function route(){renderNav();if(!C)return;if(!TABS.some(t=>t[0]===tab))tab='dash';const f={dash:vDash,pending:vPending,ded:vDed,inv:vInv,rec:vRec,cust:vCust,import:vImport,settings:vSettings,users:vUsers,audit:vAudit}[tab]||vDash;f();}
+function go(t,opts){tab=t;Object.assign(UI[t]||(UI[t]={}),opts||{});location.hash=t;route();window.scrollTo(0,0);}
+
+/* generic table */
+function table(id,cols,rows,opt={}){
+  const u=UI[id]||(UI[id]={});const sk=u.sort||opt.sort, sd=u.dir??(opt.dir||1);
+  if(sk){const col=cols.find(c=>c.k===sk);const g=col&&col.v?col.v:(r=>r[sk]);rows=[...rows].sort((a,b)=>{const x=g(a),y=g(b);return (typeof x==='number'&&typeof y==='number'?x-y:String(x??'').localeCompare(String(y??''),undefined,{numeric:true}))*sd;});}
+  const per=opt.per||200,page=Math.min(u.page||0,Math.max(0,Math.ceil(rows.length/per)-1));const shown=rows.slice(page*per,page*per+per);
+  const tot=cols.some(c=>c.sum)?`<tfoot><tr>${cols.map((c,i)=>`<td class="${c.n?'n':''}">${c.sum?fmt(rows.reduce((s,r)=>s+(+(c.v?c.v(r):r[c.k])||0),0)):(i===0?'Total ('+rows.length+')':'')}</td>`).join('')}</tr></tfoot>`:'';
+  const html=`<div class="tw"><table data-tid="${id}"><thead><tr>${cols.map(c=>`<th class="${c.n?'n':''}" data-k="${c.k}">${esc(c.l)}${sk===c.k?(sd>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead>
+  <tbody>${shown.map(r=>`<tr class="${opt.click?'cl':''}" data-id="${esc(opt.rid?opt.rid(r):r.no)}">${cols.map(c=>`<td class="${c.n?'n':''} ${c.cls||''}">${c.h?c.h(r):(c.n?fmt(c.v?c.v(r):r[c.k]):esc(c.v?c.v(r):r[c.k]))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" class="mut">No records</td></tr>`}</tbody>${tot}</table></div>
+  ${rows.length>per?`<div class="pager"><button class="b sm" data-pg="${id}" data-d="-1" ${page===0?'disabled':''}>‹ Prev</button> Page ${page+1} of ${Math.ceil(rows.length/per)} <button class="b sm" data-pg="${id}" data-d="1" ${(page+1)*per>=rows.length?'disabled':''}>Next ›</button></div>`:''}`;
+  return html;
+}
+document.addEventListener('click',e=>{
+  const th=e.target.closest('th[data-k]');if(th){const id=th.closest('table').dataset.tid;const u=UI[id]||(UI[id]={});if(u.sort===th.dataset.k)u.dir=-(u.dir||1);else{u.sort=th.dataset.k;u.dir=1;}route();return;}
+  const pg=e.target.closest('[data-pg]');if(pg){const u=UI[pg.dataset.pg]||(UI[pg.dataset.pg]={});u.page=Math.max(0,(u.page||0)+(+pg.dataset.d));route();return;}
+  const tr=e.target.closest('tr.cl');if(tr&&!e.target.closest('input,button,a')){const tid=tr.closest('table').dataset.tid;const id=tr.dataset.id;
+    if(['inv','pending','ded','custinv','dash_top'].includes(tid)){if(tid==='dash_top')openCust(id);else openInv(id);}
+    else if(['rec','custrec'].includes(tid))openRec(id);else if(tid==='cust')openCust(id);}
+});
+function exportXlsx(name,cols,rows){const data=[cols.map(c=>c.l)].concat(rows.map(r=>cols.map(c=>{const v=c.x?c.x(r):(c.v?c.v(r):r[c.k]);return c.n?r2(v):v;})));
+  const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=cols.map(c=>({wch:Math.max(10,c.l.length+2)}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Data');XLSX.writeFile(wb,name+'_'+today()+'.xlsx');}
+
+function custOptions(sel){return `<option value="">All customers</option>`+Object.values(C.cust).sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${esc(c.id)}" ${sel===c.id?'selected':''}>${esc(c.name)} (${esc(c.id)})</option>`).join('');}
+function personOptions(sel){const s=new Set();Object.values(C.cust).forEach(c=>{if(c.level1)s.add(c.level1);});return `<option value="">All sales persons</option>`+[...s].sort().map(p=>`<option ${sel===p?'selected':''}>${esc(p)}</option>`).join('');}
+function filterBar(id,extra=''){const u=UI[id]||(UI[id]={});
+  return `<div class="row" style="margin-bottom:10px">
+  <input type="search" placeholder="Search invoice / receipt / customer…" data-f="${id}" data-fk="q" value="${esc(u.q||'')}" style="width:260px">
+  <select data-f="${id}" data-fk="cust" style="max-width:280px">${custOptions(u.cust)}</select>
+  <select data-f="${id}" data-fk="person">${personOptions(u.person)}</select>
+  <label class="small mut">From <input type="date" data-f="${id}" data-fk="from" value="${u.from||''}"></label>
+  <label class="small mut">To <input type="date" data-f="${id}" data-fk="to" value="${u.to||''}"></label>${extra}
+  <button class="b" data-exp="${id}">Export to Excel</button></div>`;}
+document.addEventListener('input',e=>{const el=e.target.closest('[data-f]');if(!el)return;const u=UI[el.dataset.f]||(UI[el.dataset.f]={});u[el.dataset.fk]=el.type==='checkbox'?el.checked:el.value;u.page=0;
+  clearTimeout(UI._t);UI._t=setTimeout(()=>{const pos=el.selectionStart;route();const n=document.querySelector(`[data-f="${el.dataset.f}"][data-fk="${el.dataset.fk}"]`);if(n&&el.type==='search'){n.focus();try{n.setSelectionRange(pos,pos);}catch(_){}}},el.type==='search'?250:0);});
+function applyF(id,rows,dateK='date'){const u=UI[id]||{};const q=(u.q||'').toLowerCase().trim();
+  return rows.filter(r=>(!u.cust||r.custId===u.cust)&&(!u.person||r.level1===u.person)&&(!u.from||(r[dateK]||'')>=u.from)&&(!u.to||(r[dateK]||'')<=u.to)&&
+   (!q||[r.no,r.custName,r.custId,r.challan,r.vatChallan,r.chqNo,r.level1,r.level2].some(v=>String(v||'').toLowerCase().includes(q))));}
+const statusTag=s=>`<span class="tag t-${s==='Ded. Pending'?'Ded':s}">${s}</span>`;
+
+/* ============ Views ============ */
+function vDash(){
+  const invs=Object.values(C.inv).filter(i=>!i.credit),cs=Object.values(C.cust);
+  const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+  const totNet=sum(invs,i=>i.netS),totRec=sum(Object.values(C.rec),r=>r.amount),pend=sum(invs,i=>Math.max(0,i.bal));
+  const ded=sum(invs,i=>i.dedPend),dedCashDone=sum(invs.filter(i=>i.bal<=0||i.alloc>0),i=>i.dedPend),unap=sum(cs,c=>c.unapplied);
+  const nP=invs.filter(i=>i.bal>0).length,nD=invs.filter(i=>(i.bal<=0||i.alloc>0)&&i.dedPend>0.005).length;
+  const buckets=[['Not yet due',i=>i.overdue<=0],['1–30 days overdue',i=>i.overdue>0&&i.overdue<=30],['31–60',i=>i.overdue>30&&i.overdue<=60],['61–90',i=>i.overdue>60&&i.overdue<=90],['90+ days',i=>i.overdue>90]];
+  const open=invs.filter(i=>i.bal>0);const bvals=buckets.map(([l,f])=>[l,sum(open.filter(f),i=>i.bal),open.filter(f).length]);
+  const colors=['#7fa7e0','#f0c05a','#ef9a4a','#e2683c','#b3261e'];
+  const top=cs.filter(c=>c.cashBal>0).sort((a,b)=>b.cashBal-a.cashBal).slice(0,12);
+  const empty=!invs.length&&!Object.keys(C.rec).length;
+  $('#main').innerHTML=`${empty&&!isAdm()?`<div class="hint">No invoices for you yet. Import the daily files in the Import tab.</div>`:''}${empty&&isAdm()?`<div class="hint">No data yet. Go to <a href="#import" onclick="go('import');return false">Import</a> and drop your <b>Invoice Wise Sales Detail</b> and <b>Cash Collection</b> Excel files.</div>`:''}
+  ${(isAdm()&&+S.settings.aitPct===0&&+S.settings.vdsPct===0&&!empty)?`<div class="hint">AIT and VDS rates are 0%, so no deduction is expected yet. Set them in <a href="#settings" onclick="go('settings');return false">Settings</a> (default) or per customer.</div>`:''}
+  <div class="kpis">
+   <div class="kpi"><div class="l">Total invoiced (net)</div><div class="v">${fmt0(totNet)}</div><div class="s">${invs.length} invoices</div></div>
+   <div class="kpi"><div class="l">Total collected</div><div class="v">${fmt0(totRec)}</div><div class="s">${Object.keys(C.rec).length} receipts</div></div>
+   <div class="kpi click" onclick="go('pending')"><div class="l">Pending bills (cash)</div><div class="v bad">${fmt0(pend)}</div><div class="s">${nP} invoices not fully paid</div></div>
+   <div class="kpi click" onclick="go('ded')"><div class="l">Pending AIT / VDS</div><div class="v" style="color:var(--pur)">${fmt0(dedCashDone)}</div><div class="s">${nD} paid invoices with payment, awaiting certificate · ${fmt0(ded)} incl. unpaid</div></div>
+   <div class="kpi click" onclick="go('rec',{onlyUnap:true})"><div class="l">Unapplied receipts / advances</div><div class="v">${fmt0(unap)}</div><div class="s">receipts not matched to any invoice</div></div>
+  </div>
+  <div class="grid2">
+   <div class="card"><h2>Ageing of pending bills (by due date)</h2>
+    <div class="bar" style="margin-bottom:12px">${bvals.map((b,i)=>`<span style="width:${pend?b[1]/pend*100:0}%;background:${colors[i]}" title="${esc(b[0])}"></span>`).join('')}</div>
+    <table>${bvals.map((b,i)=>`<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${colors[i]};margin-right:6px"></span>${b[0]}</td><td class="n">${b[2]} inv</td><td class="n">${fmt(b[1])}</td></tr>`).join('')}
+    <tfoot><tr><td>Total</td><td class="n">${open.length}</td><td class="n">${fmt(pend)}</td></tr></tfoot></table></div>
+   <div class="card"><h2>Customers with highest pending bills</h2>
+    ${table('dash_top',[{k:'name',l:'Customer',cls:'wrap',h:r=>esc(r.name)+' <span class="mut small">'+esc(r.id)+'</span>'},{k:'cashBal',l:'Pending bill',n:1},{k:'overdue',l:'Overdue',n:1},{k:'dedPending',l:'AIT/VDS pend.',n:1}],top,{click:1,rid:r=>r.id,per:12})}</div>
+  </div>`;
+}
+
+function invCols(extra=[]){return [
+  {k:'no',l:'Invoice No',h:r=>`<b>${esc(r.no)}</b>`},{k:'date',l:'Date',v:r=>r.date,h:r=>fdate(r.date)},{k:'custName',l:'Customer',cls:'wrap'},{k:'level1',l:'Sales person'},
+  {k:'netS',l:'Net sales',n:1,sum:1},{k:'ait',l:'AIT',n:1,sum:1},{k:'vds',l:'VDS',n:1,sum:1},{k:'cashDue',l:'Cash due',n:1,sum:1},{k:'alloc',l:'Received',n:1,sum:1},
+  {k:'bal',l:'Balance',n:1,sum:1,h:r=>`<span class="${r.bal>0?'bad':''}">${fmt(r.bal)}</span>`},...extra,{k:'status',l:'Status',h:r=>statusTag(r.status)},{k:'note',l:'Remarks',cls:'wrap'}];}
+
+function vPending(){const id='pending';const u=UI[id]||(UI[id]={});
+  let rows=applyF(id,Object.values(C.inv).filter(i=>!i.credit&&i.bal>0));
+  if(u.od)rows=rows.filter(i=>i.overdue>0);
+  const cols=invCols([{k:'due',l:'Due date',h:r=>fdate(r.due)},{k:'overdue',l:'Days overdue',n:1,h:r=>r.overdue>0?`<b class="bad">${r.overdue}</b>`:'<span class="mut">—</span>',x:r=>r.overdue}]).filter(c=>!['ait','vds'].includes(c.k));
+  const byCust={};rows.forEach(i=>{(byCust[i.custId]||(byCust[i.custId]={id:i.custId,name:i.custName,n:0,bal:0,od:0}));const b=byCust[i.custId];b.n++;b.bal+=i.bal;if(i.overdue>0)b.od+=i.bal;});
+  $('#main').innerHTML=`<div class="card"><h2>Pending bills – invoices not fully paid (${rows.length})</h2>
+   ${filterBar(id,`<label class="ck small"><input type="checkbox" data-f="${id}" data-fk="od" ${u.od?'checked':''}> Overdue only</label><label class="ck small"><input type="checkbox" data-f="${id}" data-fk="grp" ${u.grp?'checked':''}> Summary by customer</label>`)}
+   ${u.grp?table('pend_c',[{k:'name',l:'Customer',cls:'wrap'},{k:'n',l:'Invoices',n:0},{k:'bal',l:'Pending',n:1,sum:1},{k:'od',l:'Overdue',n:1,sum:1}],Object.values(byCust),{sort:'bal',dir:-1,click:0}):table(id,cols,rows,{click:1,sort:'date'})}</div>`;
+  bindExp(id,u.grp?[{k:'name',l:'Customer'},{k:'n',l:'Invoices'},{k:'bal',l:'Pending',n:1},{k:'od',l:'Overdue',n:1}]:cols,u.grp?Object.values(byCust):rows,'Pending_Bills');}
+
+function vDed(){const id='ded';const u=UI[id]||(UI[id]={});
+  let rows=Object.values(C.inv).filter(i=>!i.credit&&i.dedPend>0.005);
+  if(!u.incUnpaid)rows=rows.filter(i=>i.bal<=0||i.alloc>0);
+  rows=applyF(id,rows);
+  const sel=u.sel||(u.sel={});
+  const cols=[{k:'_',l:'',h:r=>canEdit(r)?`<input type="checkbox" class="dsel" data-no="${esc(r.no)}" ${sel[r.no]?'checked':''}>`:'',x:r=>''},
+    {k:'no',l:'Invoice No',h:r=>`<b>${esc(r.no)}</b>`},{k:'date',l:'Date',h:r=>fdate(r.date)},{k:'custName',l:'Customer',cls:'wrap'},{k:'level1',l:'Sales person'},
+    {k:'netS',l:'Net sales',n:1,sum:1},{k:'alloc',l:'Cash received',n:1,sum:1},
+    {k:'aitP',l:'AIT pending',n:1,sum:1,v:r=>r.aitRecv?0:r.ait},{k:'vdsP',l:'VDS pending',n:1,sum:1,v:r=>r.vdsRecv?0:r.vds},{k:'dedPend',l:'Total pending',n:1,sum:1},
+    {k:'status',l:'Cash status',h:r=>statusTag(r.status)}];
+  const nSel=Object.keys(sel).filter(k=>sel[k]).length;
+  $('#main').innerHTML=`<div class="card"><h2>Pending AIT / VDS certificates (${rows.length})</h2>
+   <div class="hint">Shows invoices where the customer has (or is expected to) deduct AIT/VDS and the certificate is not yet marked received. Expected deduction = TP Sales × AIT% + VAT × VDS% (change rates in Settings or per customer; override the actual amount on an invoice).</div>
+   ${filterBar(id,`<label class="ck small"><input type="checkbox" data-f="${id}" data-fk="incUnpaid" ${u.incUnpaid?'checked':''}> Include unpaid invoices</label>`)}
+   <div class="row" style="margin-bottom:10px;background:#f7f8fa;padding:8px;border-radius:8px;${ME.role==='viewer'?'display:none':''}">
+    <b class="small">${nSel} selected</b>
+    <label class="small">Certificate no <input id="bCert" style="width:140px"></label><label class="small">Date <input type="date" id="bDate" value="${today()}"></label>
+    <button class="b" id="bAit" ${nSel?'':'disabled'}>Mark AIT received</button><button class="b" id="bVds" ${nSel?'':'disabled'}>Mark VDS received</button><button class="b" id="bBoth" ${nSel?'':'disabled'}>Mark both received</button>
+    <button class="b sm" id="bAll">Select all shown</button><button class="b sm" id="bNone">Clear</button></div>
+   ${table(id,cols,rows,{click:1,sort:'date'})}</div>`;
+  bindExp(id,cols.slice(1),rows,'Pending_AIT_VDS');
+  document.querySelectorAll('.dsel').forEach(cb=>cb.onchange=()=>{sel[cb.dataset.no]=cb.checked;vDed();});
+  $('#bAll').onclick=()=>{rows.filter(canEdit).forEach(r=>sel[r.no]=true);vDed();};$('#bNone').onclick=()=>{u.sel={};vDed();};
+  const mark=async(a,v)=>{const cert=$('#bCert').value.trim(),dt=$('#bDate').value;const items=[];for(const no of Object.keys(sel)){if(!sel[no])continue;const d=S.ded[no]||{};const x={};
+    if(a){x.aitRecv=true;x.aitCert=cert||d.aitCert||'';x.aitDate=dt;}if(v){x.vdsRecv=true;x.vdsCert=cert||d.vdsCert||'';x.vdsDate=dt;}items.push({no,data:x});}
+    try{const r=await api('POST','/api/ded',{merge:true,items});u.sel={};await reload();toast(`Updated ${r.updated} invoices`+(r.denied.length?` · ${r.denied.length} not yours, skipped`:''));}catch(e){toast(e.message);}};
+  $('#bAit').onclick=()=>mark(1,0);$('#bVds').onclick=()=>mark(0,1);$('#bBoth').onclick=()=>mark(1,1);
+}
+
+function vInv(){const id='inv';const u=UI[id]||(UI[id]={});
+  let rows=applyF(id,Object.values(C.inv));if(u.st)rows=rows.filter(i=>i.status===u.st);
+  const cols=invCols([{k:'src',l:'Source'}]);
+  $('#main').innerHTML=`<div class="card"><h2>All invoices (${rows.length})</h2>
+  ${filterBar(id,`<select data-f="${id}" data-fk="st"><option value="">All statuses</option>${['Unpaid','Partial','Ded. Pending','Closed','Credit'].map(s=>`<option ${u.st===s?'selected':''}>${s}</option>`).join('')}</select>`)}
+  ${table(id,cols,rows,{click:1,sort:'date',dir:-1})}</div>`;bindExp(id,cols,rows,'Invoices');}
+
+function vRec(){const id='rec';const u=UI[id]||(UI[id]={});
+  let rows=applyF(id,Object.values(C.rec));if(u.onlyUnap)rows=rows.filter(r=>r.unapplied>(+S.settings.tolerance||0));
+  const cols=[{k:'no',l:'Receipt No',h:r=>`<b>${esc(r.no)}</b>`},{k:'date',l:'Date',h:r=>fdate(r.date)},{k:'custName',l:'Customer',cls:'wrap'},{k:'level1',l:'Sales person'},{k:'mode',l:'Mode'},
+   {k:'chqNo',l:'Cheque / Ref'},{k:'chqBank',l:'Bank'},{k:'amount',l:'Amount',n:1,sum:1},{k:'alloc',l:'Applied',n:1,sum:1},{k:'unapplied',l:'Unapplied',n:1,sum:1,h:r=>r.unapplied>0.005?`<b class="bad">${fmt(r.unapplied)}</b>`:fmt(r.unapplied)},
+   {k:'manual',l:'Matching',v:r=>r.manual?'Manual':'Auto (FIFO)'},{k:'inv',l:'Invoices paid',cls:'wrap',v:r=>r.allocs.map(a=>a.inv).join(', ')}];
+  $('#main').innerHTML=`<div class="card"><h2>Receipts / cash collection (${rows.length})</h2>
+  ${filterBar(id,`<label class="ck small"><input type="checkbox" data-f="${id}" data-fk="onlyUnap" ${u.onlyUnap?'checked':''}> Unapplied only</label>`)}
+  ${table(id,cols,rows,{click:1,sort:'date',dir:-1})}</div>`;bindExp(id,cols,rows,'Receipts');}
+
+function vCust(){const id='cust';const u=UI[id]||(UI[id]={});const q=(u.q||'').toLowerCase();
+  let rows=Object.values(C.cust).filter(c=>!q||c.name.toLowerCase().includes(q)||c.id.toLowerCase().includes(q));if(u.person)rows=rows.filter(c=>c.level1===u.person);
+  const cols=[{k:'id',l:'ID'},{k:'name',l:'Customer',cls:'wrap'},{k:'level1',l:'Sales person'},{k:'net',l:'Invoiced',n:1,sum:1},{k:'received',l:'Received',n:1,sum:1},{k:'creditTotal',l:'Credit notes',n:1,sum:1},
+   {k:'cashBal',l:'Pending bills',n:1,sum:1},{k:'overdue',l:'Overdue',n:1,sum:1},{k:'dedPending',l:'AIT/VDS pending',n:1,sum:1},{k:'unapplied',l:'Unapplied',n:1,sum:1},{k:'balance',l:'Ledger balance',n:1,sum:1},
+   {k:'rates',l:'AIT% / VDS% / Days',v:r=>{const s=custSet(r.id);return `${s.aitPct} / ${s.vdsPct} / ${s.creditDays}`;}}];
+  $('#main').innerHTML=`<div class="card"><h2>Customers (${rows.length})</h2><div class="row" style="margin-bottom:10px"><input type="search" placeholder="Search customer…" data-f="${id}" data-fk="q" value="${esc(u.q||'')}" style="width:260px"><select data-f="${id}" data-fk="person">${personOptions(u.person)}</select><button class="b" data-exp="${id}">Export to Excel</button></div>
+  ${table(id,cols,rows,{click:1,rid:r=>r.id,sort:'cashBal',dir:-1})}</div>`;bindExp(id,cols,rows,'Customers');}
+
+function vImport(){
+  $('#main').innerHTML=`<div class="grid2">
+  <div class="card"><h2>Upload Excel files</h2>
+   <div class="drop" id="drop"><b>Drop files here</b> or click to choose<br><span class="small mut">Invoice Wise Sales Detail and/or Cash Collection (.xls / .xlsx) – any date range, multiple files at once. The file type is detected automatically.</span></div>
+   <input type="file" id="fi" multiple accept=".xls,.xlsx" style="display:none">
+   <p class="small mut">Invoice No and Receipt No are unique: importing the same or overlapping reports again updates existing records and never creates duplicates. Imported data is shared with all users straight away.</p></div>
+  <div class="card"><h2>Daily folder sync</h2>
+   ${fsSupported?`<p class="small">Pick the folder where you save the daily reports. Each time you click <b>Sync now</b> the app reads every new or changed .xls file in it.</p>
+   <div class="row"><button class="b p" id="sync">Sync now</button><button class="b" id="pick">${S.settings.folderName?'Change folder':'Choose folder'}</button>
+   <span class="small mut">${S.settings.folderName?'Folder: <b>'+esc(S.settings.folderName)+'</b>':'No folder chosen'}${S.settings.lastSync?' · last sync '+new Date(S.settings.lastSync).toLocaleString():''}</span></div>
+   <label class="ck small" style="margin-top:8px"><input type="checkbox" id="autoSync" ${S.settings.autoSync?'checked':''}> Sync automatically when the app opens (browser may ask once for permission)</label>
+   <div><button class="b sm" id="rescan" style="margin-top:8px">Re-read all files in folder</button></div>`
+   :`<p class="small">Your browser does not support folder access. Use Chrome or Microsoft Edge, or select all files in the folder:</p><input type="file" id="fdir" webkitdirectory multiple>`}
+  </div></div>
+  <div class="card"><h2>Import log</h2><div class="log" id="ilog">${S.imports.slice(0,60).map(e=>`${new Date(e.at).toLocaleString()}  ${e.username||''}  ${e.file}: ${e.type} – ${e.rows} rows, ${e.added} new, ${e.updated} changed, ${e.same} unchanged`).join('\n')||'Nothing imported yet.'}</div></div>`;
+  const show=l=>{$('#ilog').textContent=l.join('\n')+'\n\n'+$('#ilog').textContent;toast(l[0]||'Done');};
+  const d=$('#drop'),fi=$('#fi');d.onclick=()=>fi.click();fi.onchange=async()=>{show(await importFiles([...fi.files]));vImportKeep();};
+  d.ondragover=e=>{e.preventDefault();d.classList.add('over');};d.ondragleave=()=>d.classList.remove('over');
+  d.ondrop=async e=>{e.preventDefault();d.classList.remove('over');show(await importFiles([...e.dataTransfer.files]));vImportKeep();};
+  if(fsSupported){$('#sync').onclick=async()=>{try{show(await syncFolder(true));}catch(err){toast(err.message);}vImportKeep();};
+    $('#pick').onclick=async()=>{try{await pickFolder();S.fileSeen={};show(await syncFolder(true));}catch(err){if(err.name!=='AbortError')toast(err.message);}vImportKeep();};
+    $('#rescan').onclick=async()=>{S.fileSeen={};try{show(await syncFolder(true));}catch(err){toast(err.message);}vImportKeep();};
+    $('#autoSync').onchange=e=>{S.settings.autoSync=e.target.checked;save();};}
+  else{$('#fdir').onchange=async e=>{show(await importFiles([...e.target.files],'folder'));vImportKeep();};}
+}
+function vImportKeep(){if(tab==='import'){const l=$('#ilog').textContent;vImport();$('#ilog').textContent=l;}}
+
+function vSettings(){const s=S.settings;
+  $('#main').innerHTML=`<div class="grid2"><div class="card"><h2>Default rules (all customers)</h2>
+  <fieldset><legend>Deductions at source</legend>
+   <p><label>AIT % of TP Sales (before VAT) <input type="number" step="0.01" id="sAit" value="${s.aitPct}"></label></p>
+   <p><label>VDS % of VAT amount <input type="number" step="0.01" id="sVds" value="${s.vdsPct}"></label></p>
+   <p class="small mut">Expected cash = Net Sales − AIT − VDS. Customers can have their own rates (open a customer).</p></fieldset>
+  <fieldset><legend>Payment terms & matching</legend>
+   <p><label>Credit days (due date = invoice date + days) <input type="number" id="sDays" value="${s.creditDays}"></label></p>
+   <p><label>Rounding tolerance (Tk) <input type="number" step="0.01" id="sTol" value="${s.tolerance}"></label></p>
+   <p><label class="ck"><input type="checkbox" id="sFifo" ${s.autoFifo?'checked':''}> Auto-match receipts to oldest unpaid invoices of the same customer (FIFO)</label></p>
+   <p><label class="ck"><input type="checkbox" id="sCn" ${s.creditNoteSourceIsCredit?'checked':''}> Treat invoices with source "Credit Note" as credits (reduce customer balance)</label></p></fieldset>
+  <button class="b p" id="sSave">Save settings</button></div>
+  <div class="card"><h2>Backup</h2>
+   <p class="small">The server saves a full copy of the database every day in the <b>data/backups</b> folder (last 30 days kept). Copy that folder to another drive regularly.</p>
+   <button class="b" id="bk">Download data as Excel</button></div></div></div>`;
+  $('#sSave').onclick=async()=>{const v={aitPct:+$('#sAit').value||0,vdsPct:+$('#sVds').value||0,creditDays:+$('#sDays').value||0,tolerance:+$('#sTol').value||0,autoFifo:$('#sFifo').checked,creditNoteSourceIsCredit:$('#sCn').checked};
+    try{await api('POST','/api/settings',v);await reload();toast('Settings saved');}catch(e){toast(e.message);}};
+  $('#bk').onclick=()=>{const wb=XLSX.utils.book_new();const add=(n,rows)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),n);
+    add('Invoices',Object.values(C.inv).map(i=>({InvoiceNo:i.no,Date:i.date,CustomerId:i.custId,Customer:i.custName,Level1:i.level1,Level2:i.level2,Source:i.src,TP:i.tp,VAT:i.vat,Net:i.netS,AIT:i.ait,VDS:i.vds,CashDue:i.cashDue,Received:i.alloc,Balance:i.bal,AITCertReceived:i.aitRecv?'Yes':'No',VDSCertReceived:i.vdsRecv?'Yes':'No',Status:i.status})));
+    add('Receipts',Object.values(C.rec).map(r=>({ReceiptNo:r.no,Date:r.date,CustomerId:r.custId,Customer:r.custName,Level1:r.level1,Mode:r.mode,Amount:r.amount,Applied:r.alloc,Unapplied:r.unapplied,Matching:r.manual?'Manual':'Auto',Invoices:r.allocs.map(a=>a.inv+'='+a.amt).join('; ')})));
+    XLSX.writeFile(wb,'InvoiceTracker_'+today()+'.xlsx');};
+}
+function confirmBox(m){return window.confirm(m);}
+function bindExp(id,cols,rows,name){const b=document.querySelector(`[data-exp="${id}"]`);if(b)b.onclick=()=>exportXlsx(name,cols.filter(c=>c.k!=='_'),rows);}
+
+/* ============ Modals ============ */
+function openModal(html){$('#modal').innerHTML='<button class="x" onclick="closeModal()">×</button>'+html;$('#mbg').style.display='flex';}
+function closeModal(){$('#mbg').style.display='none';}
+$('#mbg').addEventListener('click',e=>{if(e.target.id==='mbg')closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+function openInv(no){const i=C.inv[no];if(!i)return;const d=S.ded[no]||{};
+  openModal(`<h2 style="margin:0 0 4px">Invoice ${esc(i.no)} ${statusTag(i.status)}</h2><div class="mut small" style="margin-bottom:12px">${esc(i.custName)} (${esc(i.custId)}) · ${esc(i.level1)} / ${esc(i.level2)}</div>
+  <div class="kv"><div>Invoice date</div><div>${fdate(i.date)}</div><div>Due date</div><div>${fdate(i.due)} ${i.overdue>0?`<b class="bad">(${i.overdue} days overdue)</b>`:''}</div>
+   <div>Source</div><div>${esc(i.src)}</div><div>Challan / VAT challan</div><div>${esc(i.challan)} / ${esc(i.vatChallan)}</div>
+   <div>TP Sales</div><div>${fmt(i.tp)}</div><div>VAT</div><div>${fmt(i.vat)}</div>
+   <div>Net sales</div><div><b>${fmt(i.netS)}</b></div><div>Cash due</div><div>${fmt(i.cashDue)}</div>
+   <div>Received</div><div>${fmt(i.alloc)}</div><div>Balance</div><div><b class="${i.bal>0?'bad':''}">${fmt(i.bal)}</b></div></div>
+  <table style="margin-bottom:14px"><thead><tr><th>Product</th><th>Spec</th><th class="n">KG</th><th class="n">PCS</th><th class="n">Roll</th><th class="n">Price</th><th class="n">Net</th></tr></thead><tbody>${(i.products||[]).map(p=>`<tr><td class="wrap">${esc(p.code)} – ${esc(p.name)}</td><td>${esc(p.spec)}</td><td class="n">${fmt0(p.kg)}</td><td class="n">${fmt0(p.pcs)}</td><td class="n">${fmt0(p.roll)}</td><td class="n">${fmt(p.price)}</td><td class="n">${fmt(p.net)}</td></tr>`).join('')}</tbody></table>
+  ${i.credit?'<p class="hint">This is a credit (credit note / return). It is applied against the customer\'s oldest unpaid invoices.</p>':''}
+  <h3 style="font-size:14px">${i.credit?'Applied to':'Payments applied'}</h3>
+  <table style="margin-bottom:14px"><thead><tr><th>${i.credit?'Invoice':'Receipt / credit'}</th><th>Date</th><th>How</th><th class="n">Amount</th></tr></thead><tbody>${i.credit?C.cust[i.custId].credits.find(x=>x.no===no).allocs.map(a=>`<tr><td>${esc(a.inv)}</td><td></td><td>credit</td><td class="n">${fmt(a.amt)}</td></tr>`).join(''):i.allocs.map(a=>`<tr><td>${esc(a.from)}</td><td>${fdate(a.date)}</td><td>${a.type==='manual'?'Manual':a.type==='credit'?'Credit note':'Auto (FIFO)'}</td><td class="n">${fmt(a.amt)}</td></tr>`).join('')||'<tr><td colspan=4 class="mut">No payment matched yet</td></tr>'}</tbody></table>
+  ${i.credit?'':`<fieldset><legend>AIT / VDS deduction</legend>
+   <div class="row" style="margin-bottom:8px"><label>AIT amount <input type="number" step="0.01" id="mAit" value="${d.aitAmt??''}" placeholder="${i.expAit}"></label>
+    <label class="ck"><input type="checkbox" id="mAitR" ${d.aitRecv?'checked':''}> Certificate received</label><label>Cert no <input id="mAitC" value="${esc(d.aitCert||'')}" style="width:130px"></label><label>Date <input type="date" id="mAitD" value="${d.aitDate||''}"></label></div>
+   <div class="row" style="margin-bottom:8px"><label>VDS amount <input type="number" step="0.01" id="mVds" value="${d.vdsAmt??''}" placeholder="${i.expVds}"></label>
+    <label class="ck"><input type="checkbox" id="mVdsR" ${d.vdsRecv?'checked':''}> Certificate received</label><label>Cert no <input id="mVdsC" value="${esc(d.vdsCert||'')}" style="width:130px"></label><label>Date <input type="date" id="mVdsD" value="${d.vdsDate||''}"></label></div>
+   <div class="row" style="margin-bottom:8px"><label>Other deduction / write-off <input type="number" step="0.01" id="mWo" value="${d.writeOff??''}" placeholder="0"></label><label style="flex:1">Remarks <input id="mNote" value="${esc(d.note||'')}" style="width:100%"></label></div>
+   <p class="small mut">Leave AIT/VDS blank to use the expected amount (${fmt(i.expAit)} / ${fmt(i.expVds)}). Enter 0 if the customer did not deduct.</p>
+   <button class="b p" id="mSave">Save</button> ${(S.ded[no]||{})._by?`<span class="small mut">Last changed by ${esc(S.ded[no]._by)} on ${new Date(S.ded[no]._at).toLocaleString()}</span>`:''}</fieldset>`}
+  <h3 style="font-size:14px">Change history</h3><div class="log" id="hist">Loading…</div>`);
+  loadHistory(no);
+  if(!i.credit&&!canEdit(i)){document.querySelectorAll('#modal fieldset input').forEach(x=>x.disabled=true);$('#mSave').style.display='none';}
+  if(!i.credit&&canEdit(i))$('#mSave').onclick=async()=>{const v=id=>$(id).value;const data={aitAmt:v('#mAit')===''?undefined:+v('#mAit'),vdsAmt:v('#mVds')===''?undefined:+v('#mVds'),aitRecv:$('#mAitR').checked,vdsRecv:$('#mVdsR').checked,
+    aitCert:v('#mAitC'),aitDate:v('#mAitD')||($('#mAitR').checked?today():''),vdsCert:v('#mVdsC'),vdsDate:v('#mVdsD')||($('#mVdsR').checked?today():''),writeOff:v('#mWo')===''?undefined:+v('#mWo'),note:v('#mNote')};
+    try{await api('POST','/api/ded',{items:[{no,data}]});await reload();openInv(no);toast('Saved');}catch(e){toast(e.message);}};
+}
+
+function openRec(no){const r=C.rec[no];if(!r)return;const c=C.cust[r.custId];const m=S.allocs[no]||[];const mm={};m.forEach(a=>mm[a.inv]=a.amt);
+  const cand=c.invoices.filter(i=>i.bal>0||mm[i.no]!==undefined||r.allocs.some(a=>a.inv===i.no));
+  openModal(`<h2 style="margin:0 0 4px">Receipt ${esc(r.no)}</h2><div class="mut small" style="margin-bottom:12px">${esc(r.custName)} (${esc(r.custId)}) · ${esc(r.level1)}</div>
+  <div class="kv"><div>Date</div><div>${fdate(r.date)}</div><div>Mode</div><div>${esc(r.mode)}</div><div>Amount</div><div><b>${fmt(r.amount)}</b></div><div>Unapplied</div><div><b class="${r.unapplied>0.005?'bad':''}">${fmt(r.unapplied)}</b></div>
+  <div>Cheque / ref no</div><div>${esc(r.chqNo)} ${r.chqDate?'('+fdate(r.chqDate)+')':''}</div><div>Bank / branch</div><div>${esc(r.chqBank)} ${esc(r.chqBranch)}</div><div>Deposited to</div><div>${esc(r.depBank)} ${esc(r.depBranch)} ${esc(r.depAcc)}</div><div>Matching</div><div>${r.manual?'<b>Manual</b>':'Auto (FIFO)'}</div></div>
+  <h3 style="font-size:14px">Currently applied to</h3><table style="margin-bottom:14px"><tbody>${r.allocs.map(a=>`<tr><td>${esc(a.inv)}</td><td class="n">${fmt(a.amt)}</td></tr>`).join('')||'<tr><td class="mut">Nothing</td></tr>'}</tbody></table>
+  <fieldset><legend>Manual matching – enter how much of this receipt pays each invoice</legend>
+  <div class="tw" style="max-height:320px"><table><thead><tr><th>Invoice</th><th>Date</th><th class="n">Cash due</th><th class="n">Open balance</th><th class="n">Pay from this receipt</th></tr></thead><tbody>
+  ${cand.map(i=>`<tr><td>${esc(i.no)}</td><td>${fdate(i.date)}</td><td class="n">${fmt(i.cashDue)}</td><td class="n">${fmt(i.bal+(r.allocs.find(a=>a.inv===i.no)?.amt||0))}</td><td class="n"><input type="number" step="0.01" class="ma" data-inv="${esc(i.no)}" value="${mm[i.no]??''}" style="width:130px"></td></tr>`).join('')||'<tr><td colspan=5 class="mut">This customer has no open invoices. Import older Sales Detail files if this receipt pays older bills.</td></tr>'}
+  </tbody></table></div>
+  <div class="row" style="margin-top:10px"><span class="small">Total entered: <b id="maT">0.00</b> of ${fmt(r.amount)}</span><button class="b p" id="maS">Save manual matching</button><button class="b" id="maC">Clear (back to auto)</button></div></fieldset>
+  <h3 style="font-size:14px">Change history</h3><div class="log" id="hist">Loading…</div>`);
+  const upd=()=>{let t=0;document.querySelectorAll('.ma').forEach(x=>t+=+x.value||0);$('#maT').textContent=fmt(t);$('#maT').className=t>r.amount+0.005?'bad':'';return t;};upd();
+  document.querySelectorAll('.ma').forEach(x=>x.oninput=upd);
+  const saveA=async l=>{try{await api('POST','/api/allocs',{rno:no,list:l});await reload();openRec(no);toast(l.length?'Matching saved':'Back to automatic matching');}catch(e){toast(e.message);}};
+  $('#maS').onclick=()=>{const t=upd();if(t>r.amount+0.005){toast('Total is more than the receipt amount');return;}const l=[];document.querySelectorAll('.ma').forEach(x=>{if(+x.value>0)l.push({inv:x.dataset.inv,amt:+x.value});});saveA(l);};
+  $('#maC').onclick=()=>saveA([]);
+  if(!canEdit(r)){document.querySelectorAll('.ma').forEach(x=>x.disabled=true);$('#maS').style.display='none';$('#maC').style.display='none';}
+  loadHistory(no);
+}
+
+function openCust(id){const c=C.cust[id];if(!c)return;const cs=S.cust[id]||{};const st=S.settings;
+  const led=[];c.invoices.forEach(i=>led.push({date:i.date,doc:i.no,type:'Invoice',dr:i.netS,cr:0}));c.credits.forEach(i=>led.push({date:i.date,doc:i.no,type:'Credit note',dr:0,cr:Math.abs(i.netS)}));
+  c.receipts.forEach(r=>led.push({date:r.date,doc:r.no,type:'Receipt ('+r.mode+')',dr:0,cr:r.amount}));
+  c.invoices.forEach(i=>{if(i.aitRecv&&i.ait)led.push({date:(S.ded[i.no]||{}).aitDate||i.date,doc:i.no,type:'AIT certificate '+((S.ded[i.no]||{}).aitCert||''),dr:0,cr:i.ait});if(i.vdsRecv&&i.vds)led.push({date:(S.ded[i.no]||{}).vdsDate||i.date,doc:i.no,type:'VDS certificate '+((S.ded[i.no]||{}).vdsCert||''),dr:0,cr:i.vds});if(i.writeOff)led.push({date:i.date,doc:i.no,type:'Other deduction',dr:0,cr:i.writeOff});});
+  led.sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(b.dr-a.dr));let bal=0;led.forEach(l=>{bal=r2(bal+l.dr-l.cr);l.bal=bal;});
+  openModal(`<h2 style="margin:0 0 4px">${esc(c.name)}</h2><div class="mut small" style="margin-bottom:12px">${esc(c.id)} · ${esc(c.level1)} / ${esc(c.level2)}</div>
+  <div class="kpis"><div class="kpi"><div class="l">Pending bills</div><div class="v bad">${fmt0(c.cashBal)}</div></div><div class="kpi"><div class="l">Overdue</div><div class="v">${fmt0(c.overdue)}</div></div>
+   <div class="kpi"><div class="l">AIT/VDS pending</div><div class="v" style="color:var(--pur)">${fmt0(c.dedPending)}</div></div><div class="kpi"><div class="l">Unapplied</div><div class="v">${fmt0(c.unapplied)}</div></div><div class="kpi"><div class="l">Ledger balance</div><div class="v">${fmt0(c.balance)}</div></div></div>
+  <fieldset><legend>Customer-specific rules (blank = default)</legend><div class="row">
+   <label>AIT % <input type="number" step="0.01" id="cAit" value="${cs.aitPct??''}" placeholder="${st.aitPct}"></label><label>VDS % <input type="number" step="0.01" id="cVds" value="${cs.vdsPct??''}" placeholder="${st.vdsPct}"></label>
+   <label>Credit days <input type="number" id="cDays" value="${cs.creditDays??''}" placeholder="${st.creditDays}"></label><button class="b p" id="cSave">Save</button></div></fieldset>
+  <h3 style="font-size:14px">Invoices</h3>${table('custinv',invCols(),[...c.invoices,...c.credits],{click:1,sort:'date',per:500})}
+  <h3 style="font-size:14px;margin-top:16px">Receipts</h3>${table('custrec',[{k:'no',l:'Receipt'},{k:'date',l:'Date',h:r=>fdate(r.date)},{k:'mode',l:'Mode'},{k:'amount',l:'Amount',n:1,sum:1},{k:'alloc',l:'Applied',n:1,sum:1},{k:'unapplied',l:'Unapplied',n:1,sum:1},{k:'m',l:'Matching',v:r=>r.manual?'Manual':'Auto'}],c.receipts,{click:1,sort:'date',per:500})}
+  <h3 style="font-size:14px;margin-top:16px">Ledger statement <button class="b sm" id="cExp">Export</button></h3>
+  <div class="tw" style="max-height:360px"><table><thead><tr><th>Date</th><th>Document</th><th>Type</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th></tr></thead><tbody>${led.map(l=>`<tr><td>${fdate(l.date)}</td><td>${esc(l.doc)}</td><td>${esc(l.type)}</td><td class="n">${l.dr?fmt(l.dr):''}</td><td class="n">${l.cr?fmt(l.cr):''}</td><td class="n">${fmt(l.bal)}</td></tr>`).join('')}</tbody></table></div>`);
+  if(!isAdm()){document.querySelectorAll('#cAit,#cVds,#cDays').forEach(x=>x.disabled=true);$('#cSave').style.display='none';}
+  $('#cSave').onclick=async()=>{const v=x=>$(x).value===''?undefined:+$(x).value;try{await api('POST','/api/cust',{id,data:{aitPct:v('#cAit'),vdsPct:v('#cVds'),creditDays:v('#cDays')}});await reload();openCust(id);toast('Customer rules saved');}catch(e){toast(e.message);}};
+  $('#cExp').onclick=()=>exportXlsx('Ledger_'+c.id,[{k:'date',l:'Date'},{k:'doc',l:'Document'},{k:'type',l:'Type'},{k:'dr',l:'Debit',n:1},{k:'cr',l:'Credit',n:1},{k:'bal',l:'Balance',n:1}],led);
+}
+
+/* ============ Login / users / audit ============ */
+function showLogin(){$('#nav').innerHTML='';$('#hdrInfo').innerHTML='';closeModal();
+  $('#main').innerHTML=`<div class="card" style="max-width:380px;margin:60px auto"><h2>Log in</h2>
+  <form id="lf"><p><input id="lu" placeholder="User name" autocomplete="username" style="width:100%"></p><p><input id="lp" type="password" placeholder="Password" autocomplete="current-password" style="width:100%"></p>
+  <p class="bad small" id="le"></p><button class="b p" style="width:100%">Log in</button></form></div>`;
+  $('#lu').focus();$('#lf').onsubmit=async e=>{e.preventDefault();try{const r=await api('POST','/api/login',{username:$('#lu').value,password:$('#lp').value});ME=r.user;if(ME.mustChange)return showPwChange(true);await start();}catch(err){$('#le').textContent=err.message;}};}
+function showPwChange(forced){openModal(`<h2>Change password</h2>${forced?'<p class="hint">Please set your own password before continuing.</p>':''}
+  <form id="pf"><p><input type="password" id="po" placeholder="Current password" style="width:100%" autocomplete="current-password"></p><p><input type="password" id="pn" placeholder="New password (min 6)" style="width:100%" autocomplete="new-password"></p><p><input type="password" id="pn2" placeholder="Repeat new password" style="width:100%" autocomplete="new-password"></p>
+  <p class="bad small" id="pe"></p><button class="b p">Save</button></form>`);
+  if(forced)$('#modal .x').style.display='none';
+  $('#pf').onsubmit=async e=>{e.preventDefault();if($('#pn').value!==$('#pn2').value){$('#pe').textContent='Passwords do not match';return;}
+    try{await api('POST','/api/password',{old:$('#po').value,new:$('#pn').value});closeModal();toast('Password changed');if(forced)await start();}catch(err){$('#pe').textContent=err.message;}};}
+async function loadHistory(ref){try{const r=await api('GET','/api/audit?ref='+encodeURIComponent(ref));const h=$('#hist');if(h)h.textContent=r.rows.map(x=>`${new Date(x.at).toLocaleString()}  ${x.username}  ${x.action}  ${x.detail}`).join('\n')||'No manual changes yet.';}catch(e){const h=$('#hist');if(h)h.textContent=e.message;}}
+const ROLE_L={admin:'Admin / Accounts',level1:'Level 1 (edits own invoices)',level2:'Level 2 (edits team invoices)',viewer:'Viewer (sees all, read-only)'};
+async function vUsers(){$('#main').innerHTML='<div class="card">Loading…</div>';let d;try{d=await api('GET','/api/users');}catch(e){$('#main').innerHTML=`<div class="card bad">${esc(e.message)}</div>`;return;}
+  const form=(x={})=>`<form id="uf" class="row" style="align-items:flex-end;gap:8px">
+   <label class="small">User name<br><input id="uU" value="${esc(x.username||'')}" style="width:130px"></label><label class="small">Full name<br><input id="uN" value="${esc(x.name||'')}" style="width:150px"></label>
+   <label class="small">Role<br><select id="uR">${Object.entries(ROLE_L).map(([k,l])=>`<option value="${k}" ${x.role===k?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label class="small">Level code<br><select id="uL"></select></label>
+   <label class="small">${x.id?'New password (optional)':'Password'}<br><input id="uP" type="text" style="width:130px" autocomplete="off"></label>
+   ${x.id?`<label class="ck small"><input type="checkbox" id="uA" ${x.active?'checked':''}> Active</label>`:''}
+   <button class="b p">${x.id?'Save changes':'Add user'}</button>${x.id?'<button type="button" class="b" id="uX">Cancel</button>':''}</form>`;
+  $('#main').innerHTML=`<div class="card"><h2 id="uh">Add user</h2><div id="ufw"></div><p class="small mut">New users must change their password at first login. Level 1 users see and edit only invoices and receipts of their own Level 1 code. Level 2 users see and edit their whole team (Level 2 code). Only Admin changes settings and customer rules; invoice and receipt amounts always come from the imported files.</p></div>
+  <div class="card"><h2>Users (${d.users.length})</h2><div class="tw"><table><thead><tr><th>User name</th><th>Name</th><th>Role</th><th>Level code</th><th>Status</th><th></th></tr></thead><tbody>
+  ${d.users.map(x=>`<tr><td><b>${esc(x.username)}</b></td><td>${esc(x.name)}</td><td>${ROLE_L[x.role]||x.role}</td><td>${esc(x.level)}</td><td>${x.active?'<span class="ok">Active</span>':'<span class="bad">Disabled</span>'}${x.must_change?' <span class="mut small">(must change password)</span>':''}</td><td><button class="b sm" data-eu="${x.id}">Edit</button></td></tr>`).join('')}</tbody></table></div></div>`;
+  const bind=(x={})=>{$('#ufw').innerHTML=form(x);$('#uh').textContent=x.id?'Edit user '+x.username:'Add user';
+    const fill=()=>{const r=$('#uR').value;const l=r==='level1'?d.levels.level1:r==='level2'?d.levels.level2:[];$('#uL').innerHTML=l.length?l.map(v=>`<option ${x.level===v?'selected':''}>${esc(v)}</option>`).join(''):'<option value="">—</option>';$('#uL').disabled=!l.length;};
+    fill();$('#uR').onchange=fill;if(x.id)$('#uX').onclick=()=>bind();
+    $('#uf').onsubmit=async e=>{e.preventDefault();try{await api('POST','/api/users',{id:x.id,username:$('#uU').value.trim(),name:$('#uN').value.trim(),role:$('#uR').value,level:$('#uL').disabled?'':$('#uL').value,password:$('#uP').value,active:x.id?$('#uA').checked:true});toast('User saved');vUsers();}catch(err){toast(err.message);}};};
+  bind();document.querySelectorAll('[data-eu]').forEach(b=>b.onclick=()=>{bind(d.users.find(u=>u.id==b.dataset.eu));window.scrollTo(0,0);});}
+async function vAudit(){$('#main').innerHTML='<div class="card">Loading…</div>';try{const r=await api('GET','/api/audit');
+  $('#main').innerHTML=`<div class="card"><h2>Activity log (last 500)</h2><div class="tw"><table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Invoice / receipt</th><th>Details</th></tr></thead><tbody>${r.rows.map(x=>`<tr><td>${new Date(x.at).toLocaleString()}</td><td>${esc(x.username)}</td><td>${esc(x.action)}</td><td>${esc(x.ref)}</td><td class="wrap small">${esc(x.detail)}</td></tr>`).join('')}</tbody></table></div></div>`;}catch(e){$('#main').innerHTML=`<div class="card bad">${esc(e.message)}</div>`;}}
+
+/* ============ Boot ============ */
+async function start(){
+  tab=(location.hash||'#dash').slice(1);
+  try{await load();}catch(e){if(!ME)return;toast(e.message,8000);return;}
+  recompute();
+  if(fsSupported&&S.settings.autoSync){try{const l=await syncFolder(false);if(l)toast(l[0],5000);}catch(e){}}
+}
+(async()=>{try{const r=await api('GET','/api/me');ME=r.user;if(ME.mustChange)return showPwChange(true);await start();}catch(e){}})();
+window.addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(t!==tab&&TABS.some(x=>x[0]===t)){tab=t;route();}});
+</script>
+</body>
+</html>
